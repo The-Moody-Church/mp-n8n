@@ -55,7 +55,11 @@ The URL length limit is the most commonly hit. In mp-charts, queries with ~240 p
 
 **$User for audit trail** — On POST, PUT, and DELETE, the `$User` query parameter controls which MP user appears in the audit log. If omitted, the API client's default user is recorded. Exposed as the "Audit User ID" field on create/update/delete operations. Note: the `/files` endpoints use `$userId` for the same purpose (per the live tenant swagger) — and the `$userId` inside table Query Options is a third, unrelated thing (Global Filter evaluation on reads).
 
-**Live tenant swagger** — `{platformUrl}/ministryplatformapi/swagger/docs/v1` is the authoritative API contract for the instance; it documents the `/files/{table}/{recordId}` endpoints that both `docs/MinistryPlatform.swagger.json` (ACST) and the PowerAutomate connector spec omit.
+**Live tenant swagger** — `{platformUrl}/ministryplatformapi/swagger/docs/v1` is the authoritative API contract for the instance; it documents the `/files/{table}/{recordId}` endpoints that both `docs/MinistryPlatform.swagger.json` (ACST) and the PowerAutomate connector spec omit. Since MP's July 2026 release the swagger requires an MP login, so automated (unauthenticated) fetches no longer work.
+
+**SMS requires `TextPhoneNumberId`** — `POST /communications` with `CommunicationType: 'SMS'` and no `TextPhoneNumberId` (`dp_SMS_Numbers.SMS_Number_ID`) gets HTTP 500 `Property 'TextPhoneNumberId' is required and must be populated`. The Swagger says "Required for SMS" only in the description, not in the schema's `required` list. MP delivers the `Subject` as the text (confirmed live by tmc-app), so the node sends the text in both `Subject` and `Body`, capped at 500 characters (`dp_Communications.Subject` is nvarchar(500)). `CommunicationType` is MP's enum `Unknown | Email | SMS | RssFeed | GlobalMFA`; `'Text'` is not a member. Payload rules live in `shared/communication.ts` (issue #11; the MPNext-family apps fixed the same bug in mp-senior-care #103 / mp-charts #220).
+
+**Sent messages are archived (Nov 2-3, 2026 release)** — `dp_Communication_Messages` now holds only **unsent** messages; sent ones move at send time to `dp_Communication_Messages_Archived` (FK `Original_Communication_ID`, no `Body` column). `dp_Communications` and the `/communications` contract did not change.
 
 **Bulk delete** — Single delete uses `DELETE /tables/{table}/{id}`. Multiple IDs use `POST /tables/{table}/delete` with `{ "Ids": [1, 2, 3], "User": 96 }`. The node detects comma-separated IDs and uses the appropriate method automatically.
 

@@ -16,10 +16,12 @@ import { fileDescription } from './resources/file';
 import { getTables } from './listSearch/getTables';
 import { getProcedures } from './listSearch/getProcedures';
 import { getTableFields } from './listSearch/getTableFields';
+import { getSmsNumbers } from './listSearch/getSmsNumbers';
 import { mpApiRequest, mpApiRequestBinary, mpApiRequestMultipart } from './shared/transport';
 import { encodeMultipart } from './shared/multipart';
 import { appendPkTiebreaker, planPaginationOrder } from './shared/pagination';
 import { prefixProcParams, shapeProcResults } from './shared/procedureResults';
+import { buildCommunicationBody, readCommunicationInput } from './shared/communication';
 import type { MultipartPart } from './shared/multipart';
 import type { ResultSetHandling } from './shared/procedureResults';
 
@@ -373,6 +375,7 @@ export class MinistryPlatformTmc implements INodeType {
 			getTables,
 			getProcedures,
 			getTableFields,
+			getSmsNumbers,
 		},
 		loadOptions: {
 			async getFieldsForFilter(
@@ -806,67 +809,23 @@ export class MinistryPlatformTmc implements INodeType {
 					}
 				} else if (resource === 'communication') {
 					if (operation === 'send') {
-						const communicationType = this.getNodeParameter('communicationType', i) as string;
-						const authorUserId = this.getNodeParameter('authorUserId', i) as number;
-						const fromContactId = this.getNodeParameter('fromContactId', i) as number;
-						const replyToContactId = this.getNodeParameter('replyToContactId', i) as number;
-						const subject = this.getNodeParameter('subject', i) as string;
-						const bodyContent = this.getNodeParameter('body', i) as string;
-						const contactsRaw = this.getNodeParameter('contacts', i) as
-							| string
-							| number
-							| Array<string | number>;
-						const additionalOptions = this.getNodeParameter('additionalOptions', i, {}) as IDataObject;
+						// Parameter reads happen outside the try so expression errors keep
+						// their own type and context (handled by the outer catch).
+						const input = readCommunicationInput((name, fallback, options) =>
+							fallback === undefined
+								? this.getNodeParameter(name, i)
+								: this.getNodeParameter(name, i, fallback, options),
+						);
 
-						// Accept a number (single ID via expression), an array of IDs, or
-						// a comma-separated string typed by hand. Normalize into number[].
-						const rawTokens: Array<string | number> = Array.isArray(contactsRaw)
-							? contactsRaw
-							: typeof contactsRaw === 'string'
-								? contactsRaw.split(',')
-								: [contactsRaw];
-
-						const contacts = rawTokens
-							.map((token) => String(token).trim())
-							.filter((token) => token.length > 0)
-							.map((token) => {
-								const parsed = parseInt(token, 10);
-								if (isNaN(parsed) || parsed < 1) {
-									throw new NodeOperationError(
-										this.getNode(),
-										`Invalid contact ID: "${token}"`,
-										{ itemIndex: i },
-									);
-								}
-								return parsed;
+						let communicationBody: IDataObject;
+						try {
+							communicationBody = buildCommunicationBody(input);
+						} catch (inputError) {
+							// buildCommunicationBody only throws CommunicationInputError, whose
+							// messages are fixed text; surface it with the item index.
+							throw new NodeOperationError(this.getNode(), (inputError as Error).message, {
+								itemIndex: i,
 							});
-
-						if (contacts.length === 0) {
-							throw new NodeOperationError(
-								this.getNode(),
-								'At least one Recipient Contact ID is required',
-								{ itemIndex: i },
-							);
-						}
-
-						const communicationBody: IDataObject = {
-							CommunicationType: communicationType,
-							AuthorUserId: authorUserId,
-							FromContactId: fromContactId,
-							ReplyToContactId: replyToContactId,
-							Subject: subject,
-							Body: bodyContent,
-							Contacts: contacts,
-						};
-
-						if (additionalOptions.isBulkEmail !== undefined) {
-							communicationBody.IsBulkEmail = additionalOptions.isBulkEmail;
-						}
-						if (additionalOptions.startDate) {
-							communicationBody.StartDate = additionalOptions.startDate;
-						}
-						if (additionalOptions.textPhoneNumberId) {
-							communicationBody.TextPhoneNumberId = additionalOptions.textPhoneNumberId;
 						}
 
 						const response = await mpApiRequest.call(

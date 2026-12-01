@@ -158,8 +158,24 @@ Create credentials in n8n with:
 
 1. Select **Communication** as the resource, operation **Send**
 2. Choose Email or SMS as the communication type
-3. Fill in the required fields (Author User ID, From Contact ID, Subject, Body, Recipients)
-4. For SMS, provide the Text Phone Number ID in additional options
+3. **Email:** fill in Author User ID, From Contact ID, Reply-To Contact ID, Subject, Body (HTML supported) and Recipient Contact IDs
+4. **SMS:** pick the **SMS Number** to send from (the dropdown lists active rows of `dp_SMS_Numbers`, default first; or enter its `SMS_Number_ID`), then fill in Author User ID, From Contact ID, **Message Text** and Recipient Contact IDs. Reply-To is optional and defaults to the From contact.
+
+SMS notes:
+- Ministry Platform rejects an SMS without an SMS Number with an opaque HTTP 500 (`Property 'TextPhoneNumberId' is required`). The Swagger says "Required for SMS" only in the field's description; its schema doesn't list the field as required. The node now refuses such an SMS before sending, with a clear error.
+- MP delivers the `Subject` as the text, so the node sends the Message Text as both `Subject` and `Body`. It is limited to 500 characters (the `dp_Communications.Subject` column); over 160 characters is sent and billed as several segments, and the number's **Sender Label** may be prepended.
+- MP skips recipients without a mobile number, marked Do Not Text, or not opted in to texting (per the number's Texting Compliance Level), without failing the request.
+
+### Checking delivery after Send
+
+Send returns the created Communication record (including `CommunicationId`). Since MP's **November 2–3, 2026** release, per-recipient message rows live in two tables:
+
+| Table | Holds |
+|-------|-------|
+| `dp_Communication_Messages` | **Unsent** messages only (pending or failed) |
+| `dp_Communication_Messages_Archived` | **Sent** messages, moved here at send time. Has no `Body` column. |
+
+To see what was sent, use Table → Get Many on `dp_Communication_Messages_Archived` with the filter `Original_Communication_ID = {{ $json.CommunicationId }}`. Messages sent before November 2026 stayed in `dp_Communication_Messages` until ACST's migration (scheduled for mid-November 2026), so a workflow that has to cover older messages should check both tables.
 
 ### Get a File Attachment
 

@@ -289,7 +289,7 @@
 			"description": "Send email and SMS via Ministry Platform.",
 			"item": [
 				{
-					"name": "Send Communication",
+					"name": "Send Email",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -304,7 +304,26 @@
 							"host": ["{{baseUrl}}"],
 							"path": ["communications"]
 						},
-						"description": "Send an email or SMS. CommunicationType: Email or SMS. Contacts is an array of Contact IDs.\n\nOptional fields: IsBulkEmail (boolean), StartDate (schedule send), TextPhoneNumberId (SMS sender)."
+						"description": "Send an email. Contacts is an array of Contact IDs.\n\nOptional fields: IsBulkEmail (boolean), StartDate (schedule send, server-local time), SendToContactParents (boolean)."
+					}
+				},
+				{
+					"name": "Send SMS",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"CommunicationType\": \"SMS\",\n\t\"AuthorUserId\": 96,\n\t\"FromContactId\": 12345,\n\t\"ReplyToContactId\": 12345,\n\t\"Subject\": \"Text message content\",\n\t\"Body\": \"Text message content\",\n\t\"Contacts\": [12345, 67890],\n\t\"TextPhoneNumberId\": 1\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/communications",
+							"host": ["{{baseUrl}}"],
+							"path": ["communications"]
+						},
+						"description": "Send an SMS text. TextPhoneNumberId (dp_SMS_Numbers.SMS_Number_ID of the outbound number) is REQUIRED for SMS (the Swagger says so only in the field description, not in the schema's required list): without it MP answers HTTP 500 \"Property 'TextPhoneNumberId' is required and must be populated\".\n\nMP delivers the Subject as the text, so send the same text in Subject and Body (max 500 characters). Contacts who opted out of texting, are marked Do Not Text, or have no mobile number may be skipped."
 					}
 				}
 			]
