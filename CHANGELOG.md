@@ -16,6 +16,11 @@
 
 ### Changed
 
+- **n8n 3.x readiness (build tooling only; no runtime change).** `@n8n/node-cli` is pinned to `0.58.9` instead of `"*"`, so a lockfile refresh can't pull new lint rules that fail CI. `@types/node` is now a direct devDependency instead of arriving through node-cli's dependencies. Fixes for the newer lint rules:
+  - The node's error handler no longer re-throws the caught value as-is. A `NodeOperationError` keeps its identity, with the item index set. Any other error is wrapped in a `NodeOperationError`.
+  - Removed stale `eslint-disable` lines from `tests/`.
+  - The Get Many action reads "Get many records from a table".
+  - `package.json` `author` has an email.
 - Docs and the Table Name hint reflect MP's November 2–3, 2026 **Sent Message Archive**: `dp_Communication_Messages` now holds only unsent messages, and sent ones are in `dp_Communication_Messages_Archived`. The README explains how to check delivery after a Send.
 
 ## 0.3.0 — 2026-08-26
