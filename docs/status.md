@@ -1,6 +1,12 @@
 # Project Status
 
-## Current State (2026-08-26)
+## Current State (2026-11-30)
+- **SMS send fixed (#11), unreleased** on branch `fix/sms-text-phone-number`. An SMS left on the defaults went out without `TextPhoneNumberId` and MP answered with an opaque HTTP 500. Communication → Send now has a required top-level **SMS Number** field (`dp_SMS_Numbers` dropdown, default first, or a typed ID) and refuses an invalid SMS before sending. The legacy Additional Options option stays (deprecated) so pre-0.4.0 SMS nodes keep their number; SMS Number is therefore not flagged `required` in the editor. SMS text is one **Message Text** field, sent as both `Subject` and `Body` (MP delivers the Subject), max 500 characters. Reply-To defaults to From for SMS; Is Bulk Email is email-only. New **Send To Contact Parents** option. Payload rules live in the pure helper `shared/communication.ts` (tests in `tests/communication.test.ts`; suite now 114 tests).
+- **No node version bump.** A read-only scan of the 11 live n8n workflows using this node found Communication → Send only in "Mandated Reporter" (two Email nodes, typeVersion 1). Their payload is pinned by a regression test. "My workflow 2" has MCP access off and was not inspected.
+- **MP Nov 2-3, 2026 Sent Message Archive**: `dp_Communication_Messages` now holds only unsent messages; sent ones are in `dp_Communication_Messages_Archived`. `POST /communications` is unchanged. README, the Table Name hint and CLAUDE.md are updated.
+- **Not yet verified live**: the SMS Number dropdown (needs the API client to read `dp_SMS_Numbers`) and a real SMS send (needs explicit approval for a test text to a staff contact).
+
+## Earlier (2026-08-26)
 - **File → Upload + File → Get Many** added (0.3.0): native multipart upload to `POST /files/{table}/{recordId}` (multi-file via comma-separated binary fields, `$description`/`$default`/`$longestDimension`/`$userId`) and metadata listing via `GET /files/{table}/{recordId}` (optional `$default`). Multipart body is hand-encoded into a Buffer in `shared/multipart.ts` — the community-nodes import allowlist bans the `form-data` package. All params verified against live MP on a scratch Contacts record (multi-file `$description` sharing, `IsDefaultImage`, 200×160→64px resize; `$userId` accepted but audit attribution unverifiable — the API user can't read `dp_Files`).
 - **File → Get bug fixed**: `mpApiRequestBinary` set `returnFullResponse: true` and cast the response envelope to Buffer, so every File → Get threw `ERR_INVALID_ARG_TYPE`. Also fixed: `isTokenExpiredError` never saw MP's 500/IDX10223 body (it read `cause.response.data`; AxiosErrors carry it at `response.data`), so the expired-token retry only fired on 401s.
 - **Contract source**: the live tenant swagger (`{baseUrl}/ministryplatformapi/swagger/docs/v1`) documents the `/files` endpoints that both the repo's ACST spec and the PowerAutomate connector spec lack — it settled `$userId` (files audit) vs `$User` (tables write audit) vs Query Options `$userId` (Global Filter on reads).
@@ -34,7 +40,7 @@
 ## Deployed Operations
 - Table: Get Many (filter/select/sort builders, auto-pagination, POST fallback), Get, Create, Update, Delete (single + bulk)
 - Stored Procedure: List (with $search), Execute
-- Communication: Send (Email/SMS)
+- Communication: Send (Email/SMS; SMS requires an SMS Number since the #11 fix)
 - File: Get (binary download with thumbnail), Get Many (metadata listing, optional default-only), Upload (multipart, multi-file, description/default/resize/audit params)
 
 ## Known Limitations

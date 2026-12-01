@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **SMS sends no longer fail with an opaque HTTP 500** (#11). The Text Phone Number ID lived under Additional Options with a default of 0, and the payload builder dropped it when falsy, so every SMS left on the defaults went out without `TextPhoneNumberId` and MP answered `500: Property 'TextPhoneNumberId' is required and must be populated`. SMS now has a top-level **SMS Number** field (a dropdown of active `dp_SMS_Numbers`, default first, or a typed ID), and the node refuses an SMS without a valid number before sending. Saved SMS nodes that set the number under Additional Options keep working: that option stays, marked deprecated, and is used when SMS Number is empty. SMS Number is not flagged `required` in the editor, because n8n blocks a node with a required-parameter issue from running, which would stop those older nodes. A test runs saved parameters through n8n's own `NodeHelpers.getNodeParameters` to pin this.
+- **SMS text goes where MP reads it.** MP delivers the `Subject` as the SMS text, while the node labelled Subject an email subject line and Body as "HTML supported". For SMS the form now shows one **Message Text** field (max 500 characters, the `dp_Communications.Subject` width) and sends it as both `Subject` and `Body`. Reply-To is optional for SMS and defaults to From; Is Bulk Email is email-only.
+- **Clear errors instead of MP 500s** for an Author User ID, From Contact ID or (Email) Reply-To Contact ID that is not a positive whole number, and for a Communication Type set by expression to anything but `Email`/`SMS`. Messages are fixed text that never echoes the value. The invalid-recipient error now names the entry's position (`entry 2 is not`) instead of repeating its value. Email values are validated but sent exactly as supplied, so Email payloads are unchanged.
+
+### Added
+
+- **Send To Contact Parents** option on Communication → Send (`SendToContactParents`, maps to `dp_Communications.Send_To_Parents`).
+- `tests/communication.test.ts`: payload rules, plus end-to-end tests that pass saved node parameters through n8n's parameter normalization, including the live Mandated Reporter Email node's shape and a pre-0.4.0 SMS node.
+- Postman: separate **Send Email** and **Send SMS** requests.
+
+### Changed
+
+- Docs and the Table Name hint reflect MP's November 2–3, 2026 **Sent Message Archive**: `dp_Communication_Messages` now holds only unsent messages, and sent ones are in `dp_Communication_Messages_Archived`. The README explains how to check delivery after a Send.
+
 ## 0.3.0 — 2026-08-26
 
 ### Fixed
