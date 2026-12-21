@@ -39,6 +39,17 @@ An independent review (3 reviewers, each finding adversarially verified) confirm
   - A real test SMS to a staff contact (needs the owner's explicit approval).
   - Confirming the next Mandated Reporter email run after deploy.
 
+## Follow-up (2026-12-21)
+- Tested with the production n8n credential (exported from TMC1 into a throwaway local n8n 2.48.4; plaintext copies deleted after each use). Read-only: nothing was sent and nothing changed in MP or on TMC1.
+- The SMS Number dropdown first failed: MP answered `User 'PowerAutomate' does not have access to the table or table does not exist.` The owner gave the API client's user read access to the **Outbound SMS Numbers** page (MP's GUI name for `dp_SMS_Numbers`), and the dropdown then listed `Twilio MP Main` (ID 1, default).
+- Added: the dropdown turns that refusal into a message naming the Outbound SMS Numbers page and By ID mode (`isNoTableAccessError`, tests through the real transport). README Prerequisites documents the grant.
+- Local n8n smoke test: Table → Get Many on `Contact_Statuses` succeeded; an SMS with no number was refused in 12 ms, before any request. Custom-folder nodes load as `CUSTOM.ministryPlatformTmc`.
+- Live SMS test (owner-approved, to the owner's own contact 221795, from number 1):
+  - Author 134 (owner) and then author 5 (Church Administrator): both refused, `The total number of texts (1 messages) exceeds the quota for the current user (0 messages)`. Nothing was created. The payload itself was accepted, so the #11 fix holds.
+  - MP's docs (Security Role Fields, Email & Text Quotas, Care Connect setup): **Mass Text Quota** is 0 on every role at install, and the API user's role needs one. Texts from the MP GUI by user 134 were going out, so the check is on the API client's user (`PowerAutomate`, 4472), not the author.
+  - The owner set PowerAutomate's quota to 50. The resend created Communication 63290 (ReadyToSend, Subject = Body = the text), Sent 4 s later, 1 segment, archived immediately.
+  - Emails were unaffected throughout: Mandated Reporter runs succeeded daily, and PowerAutomate-authored Communications continued (334 Oct, 318 Nov, 168 Dec to date).
+
 ## n8n 3.x (researched this session; separate PR)
 - No runtime code changes are needed. The node type-checks against n8n-workflow 3.4.1 and uses no removed API.
 - Required before or around the TMC1 upgrade:

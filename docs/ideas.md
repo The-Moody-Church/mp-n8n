@@ -42,7 +42,7 @@ The node itself is ready for 3.x. Before moving TMC1 off `n8nio/n8n:2.48.4`:
 - Make sure `N8N_DEFAULT_BINARY_DATA_MODE` isn't `default` (invalid in 3.0), and that the data volume can take 3.0's `binaryData/` → `storage/` rename; n8n won't start if both directories exist.
 - Run Settings → Migration Report on 2.x and replace any removed legacy nodes.
 - Test on Ironside with a pinned 3.x image first: token-expiry retry, File Get and Upload, AI-tool use, Communication Send.
-- The upgrade can't be undone, so wait for 3.x stable plus a patch release (3.0 stable was due early December 2026; 2.x gets 12 months of security fixes after that).
+- The upgrade can't be undone. 3.x went stable with 3.6.8 on 2026-12-18 (GitHub "Latest"; npm `latest` stayed on 2.x), so the "stable plus a patch release" bar is met. 2.x gets 12 months of security fixes after 3.x stable, so there is no rush: test on Ironside first.
 - Later: move `@n8n/node-cli` to the 1.x line once stable (Docker-based `dev`), add light/dark icon variants, and consider n8n verification so the package stops depending on `N8N_UNVERIFIED_PACKAGES_ENABLED`.
 
 ## Improvements

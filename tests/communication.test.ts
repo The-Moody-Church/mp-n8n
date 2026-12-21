@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NodeHelpers } from 'n8n-workflow';
-import type { INodeParameters } from 'n8n-workflow';
+import type { ILoadOptionsFunctions, INodeParameters } from 'n8n-workflow';
 
 import {
 	buildCommunicationBody,
@@ -12,7 +12,12 @@ import {
 } from '../nodes/MinistryPlatform/shared/communication';
 import { MinistryPlatformTmc } from '../nodes/MinistryPlatform/MinistryPlatformTmc.node';
 import type { CommunicationInput } from '../nodes/MinistryPlatform/shared/communication';
-import { toSmsNumberResults } from '../nodes/MinistryPlatform/listSearch/getSmsNumbers';
+import {
+	getSmsNumbers,
+	isNoTableAccessError,
+	SMS_NUMBERS_NO_ACCESS_MESSAGE,
+	toSmsNumberResults,
+} from '../nodes/MinistryPlatform/listSearch/getSmsNumbers';
 
 /**
  * Shape of the two live "Mandated Reporter" Send nodes (n8n workflow
@@ -144,9 +149,9 @@ describe('buildCommunicationBody — SMS', () => {
 		expect(() =>
 			buildCommunicationBody(sms({ subject: 'a'.repeat(SMS_MAX_LENGTH) })),
 		).not.toThrow();
-		expect(() =>
-			buildCommunicationBody(sms({ subject: 'a'.repeat(SMS_MAX_LENGTH + 1) })),
-		).toThrow('Message Text must be 500 characters or fewer for SMS');
+		expect(() => buildCommunicationBody(sms({ subject: 'a'.repeat(SMS_MAX_LENGTH + 1) }))).toThrow(
+			'Message Text must be 500 characters or fewer for SMS',
+		);
 	});
 
 	it('refuses empty message text', () => {
@@ -251,6 +256,86 @@ describe('toSmsNumberResults', () => {
 		expect(
 			toSmsNumberResults([{ SMS_Number_ID: 7, Number_Title: 'Office' }], '7').map((r) => r.value),
 		).toEqual(['7']);
+	});
+});
+
+/**
+ * getSmsNumbers through the real transport, with a fake n8n context. The
+ * refused-read case mirrors MP's live answer (seen 2026-12-21, before the
+ * API client's user was given the Outbound SMS Numbers page).
+ */
+describe('getSmsNumbers', () => {
+	function contextFor(tableResponse: () => unknown): ILoadOptionsFunctions {
+		let n = 0;
+		return {
+			getCredentials: async () => ({
+				baseUrl: `https://sms-numbers-test-${++n}.example.com`,
+				clientId: 'test-client',
+				clientSecret: 'not-a-secret',
+				scope: 'test-scope',
+			}),
+			getNode: () => ({
+				id: 'x',
+				name: 'MP',
+				type: 'test',
+				typeVersion: 1,
+				position: [0, 0],
+				parameters: {},
+			}),
+			helpers: {
+				httpRequest: async (options: { url: string }) => {
+					if (options.url.endsWith('/oauth/connect/token')) {
+						return { access_token: 'token', expires_in: 3600 };
+					}
+					return tableResponse();
+				},
+			},
+		} as unknown as ILoadOptionsFunctions;
+	}
+
+	it('returns the active numbers, default first', async () => {
+		const ctx = contextFor(() => [
+			{ SMS_Number_ID: 2, Number_Title: 'Youth', SMS_Number: '+13125550102', Default: false },
+			{ SMS_Number_ID: 1, Number_Title: 'Main', SMS_Number: '+13125550101', Default: true },
+		]);
+		const { results } = await getSmsNumbers.call(ctx);
+		expect(results.map((r) => r.value)).toEqual(['1', '2']);
+	});
+
+	it('explains a refused read and points to By ID', async () => {
+		const ctx = contextFor(() => {
+			throw Object.assign(new Error('Request failed with status code 500'), {
+				response: {
+					status: 500,
+					data: {
+						Message:
+							"User 'PowerAutomate' does not have access to the table or table does not exist.",
+					},
+				},
+			});
+		});
+		await expect(getSmsNumbers.call(ctx)).rejects.toThrow(SMS_NUMBERS_NO_ACCESS_MESSAGE);
+	});
+
+	it('passes other errors through', async () => {
+		const ctx = contextFor(() => {
+			throw Object.assign(new Error('Request failed with status code 500'), {
+				response: { status: 500, data: { Message: 'Invalid column name' } },
+			});
+		});
+		await expect(getSmsNumbers.call(ctx)).rejects.toThrow(/Invalid column name/);
+	});
+});
+
+describe('isNoTableAccessError', () => {
+	it.each([
+		[{ message: "User 'X' does not have access to the table or table does not exist." }, true],
+		[{ message: 'HTTP 500', description: 'User does not have access to the table' }, true],
+		[{ message: 'Invalid column name' }, false],
+		[null, false],
+		['does not have access to the table', false],
+	])('%j → %j', (error, expected) => {
+		expect(isNoTableAccessError(error)).toBe(expected);
 	});
 });
 
