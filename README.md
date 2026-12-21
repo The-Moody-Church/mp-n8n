@@ -31,6 +31,8 @@ This node connects to the Ministry Platform REST API and provides a GUI-driven i
 4. Go to **Administration > API Client Pages** and grant access only to the tables your workflows need
 5. Your platform URL is typically: `https://churchname.ministryplatform.com`
 
+> **Sending SMS?** Also give the API client's user **read access to the "Outbound SMS Numbers" page**. That page is the `dp_SMS_Numbers` table, but MP's GUI never calls it "SMS Numbers", so it's easy to miss. Without it, the SMS Number dropdown says the API client can't read Outbound SMS Numbers. You can still type the number's ID in **By ID** mode.
+
 > **Tip: Least-privilege access.** If your workflow only reads from Contacts, only grant Select permission on Contacts. If a workflow writes to Contact_Log, grant Insert on Contact_Log. Don't grant Delete unless a workflow specifically needs it. This way, a 403 error in n8n means "this workflow is trying to do something it shouldn't" rather than silently modifying unexpected data.
 >
 > **How permissions affect the node:** The table dropdown only shows tables your API client can access — this is already permission-scoped by MP. However, all operations (Get, Create, Update, Delete) are always shown regardless of your specific permissions on that table. If your client lacks permission for an operation, you'll get a clear 403 error explaining where to check permissions in MP Admin.
@@ -159,7 +161,7 @@ Create credentials in n8n with:
 1. Select **Communication** as the resource, operation **Send**
 2. Choose Email or SMS as the communication type
 3. **Email:** fill in Author User ID, From Contact ID, Reply-To Contact ID, Subject, Body (HTML supported) and Recipient Contact IDs
-4. **SMS:** pick the **SMS Number** to send from (the dropdown lists active rows of `dp_SMS_Numbers`, default first; or enter its `SMS_Number_ID`), then fill in Author User ID, From Contact ID, **Message Text** and Recipient Contact IDs. Reply-To is optional and defaults to the From contact.
+4. **SMS:** pick the **SMS Number** to send from (the dropdown lists the active numbers from MP's **Outbound SMS Numbers** page, `dp_SMS_Numbers`, default first; or choose **By ID** and enter its `SMS_Number_ID`). The dropdown needs read access to that page; see [Prerequisites](#setting-up-an-api-client-in-ministry-platform). Then fill in Author User ID, From Contact ID, **Message Text** and Recipient Contact IDs. Reply-To is optional and defaults to the From contact.
 
 SMS notes:
 - Ministry Platform rejects an SMS without an SMS Number with an opaque HTTP 500 (`Property 'TextPhoneNumberId' is required`). The Swagger says "Required for SMS" only in the field's description; its schema doesn't list the field as required. The node now refuses such an SMS before sending, with a clear error.
