@@ -9,7 +9,7 @@ export const tableSelect: INodeProperties = {
 	type: 'resourceLocator',
 	default: { mode: 'list', value: '' },
 	required: true,
-	description: 'The Ministry Platform table to query. Common tables: Contacts (people), Events, Groups, Participants, Group_Participants, Households, Activities, Event_Participants, Communication_Messages.',
+	description: 'The Ministry Platform table to query. Common tables: Contacts (people), Events, Groups, Participants, Group_Participants, Households, Activities, Event_Participants, dp_Communication_Messages (unsent messages), dp_Communication_Messages_Archived (sent messages, since Nov 2026).',
 	modes: [
 		{
 			displayName: 'From List',

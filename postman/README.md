@@ -36,7 +36,8 @@ Postman collection for testing the Ministry Platform REST API directly, independ
 ### Communications
 | Request | Method | Endpoint | Notes |
 |---------|--------|----------|-------|
-| Send | POST | `/communications` | Email or SMS |
+| Send Email | POST | `/communications` | `CommunicationType: Email` |
+| Send SMS | POST | `/communications` | `CommunicationType: SMS`; `TextPhoneNumberId` required; text in Subject (and Body) |
 
 ### Files
 | Request | Method | Endpoint | Notes |

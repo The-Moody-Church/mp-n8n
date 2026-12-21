@@ -20,6 +20,22 @@ Add a catch-all operation that lets users make arbitrary API requests with custo
 Native File → Upload so workflows stop using raw HTTP Request nodes against `/files` (free-text `nodeCredentialType` broke silently on the 0.2.0 credential rename).
 **Status: Implemented** — 0.3.0 adds Upload (multipart `POST /files/{table}/{recordId}`, multi-file, $description/$default/$longestDimension/$userId) and Get Many (metadata listing). PUT/DELETE `/files/{fileId}` deliberately deferred: zero production callers, and PUT's multipart field is `file` (singular), not `file-0`.
 
+### SMS send fix (issue #11)
+SMS sends failed with an opaque HTTP 500 because `TextPhoneNumberId` defaulted to 0 and was dropped.
+**Status: Implemented** — top-level SMS Number field (dp_SMS_Numbers dropdown or ID), pre-request validation in `shared/communication.ts`, Message Text sent as Subject and Body, Send To Contact Parents option.
+
+### POST /texts and POST /messages
+ACST documents (help.acst.com, updated 2026-11-10) `POST /texts` (SMS to raw E.164 numbers, explicit `Message` and `FromPhoneNumberId`) and `POST /messages` (email to raw addresses). Possible new Communication operations. Caution: texting raw numbers bypasses contact-level texting opt-in, which is a compliance risk; it would need a clear warning in the UI.
+
+### Communication attachments
+`POST /communications` also accepts multipart attachments (mp-charts implements it). Could reuse `shared/multipart.ts`.
+
+### StartDate time zone conversion
+Send passes `StartDate` through unchanged; MP stores `dp_Communications.Start_Date` in the domain time zone. Converting a `Z`/offset value to naive server-local time with the credential's Server Timezone (`getServerTimezone()`, currently unused) would make scheduled sends unambiguous. Needs one approved scheduled-send test first to see how MP treats an offset.
+
+### Column pickers on near-empty tables
+`getFieldsForFilter` builds its column list from a `$top=1` query, so the pickers are empty for a table with no rows. Since the Nov 2026 archive split, `dp_Communication_Messages` is often empty. A schema-based column source (e.g. `/tables/{table}` metadata) would fix it.
+
 ## Improvements
 
 ### Token caching
