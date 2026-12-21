@@ -96,7 +96,9 @@ The URL length limit is the most commonly hit. In mp-charts, queries with ~240 p
 
 ## Testing
 
-Local testing: `npm run dev` starts an n8n instance with this node loaded. Configure credentials in the n8n UI and build a test workflow.
+Local testing: `npm run dev` starts an n8n instance with this node loaded. Configure credentials in the n8n UI and build a test workflow. `@n8n/node-cli` is pinned (0.58.9): its `dev` runs `npx n8n@latest`, which keeps working on 2.x because n8n 3.0 no longer publishes a runnable npm package. Only the node-cli 1.x line runs `dev` in Docker (`--n8n-image n8nio/n8n:<tag>`); move to it once 1.x is stable (it was `rc` on 2026-11-30). Do not go back to `"*"`: an unpinned node-cli brings new lint rules that fail CI and Release.
+
+**n8n 3.x**: the node needs no runtime changes (type-checks against n8n-workflow 3.4.1, uses no removed API, `n8nNodesApiVersion: 1` is within 3.x's supported level). 3.0 changes `N8N_UNVERIFIED_PACKAGES_ENABLED` to default `false`, and this package is unverified, so TMC1's `/srv/n8n` must keep it set to `true` through the upgrade.
 
 For Docker-based testing on the dev server (ironside), mount the built `dist/` into n8n's custom nodes directory.
 

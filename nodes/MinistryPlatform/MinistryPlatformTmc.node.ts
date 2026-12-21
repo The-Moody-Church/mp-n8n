@@ -1059,9 +1059,11 @@ export class MinistryPlatformTmc implements INodeType {
 						pairedItem: i,
 					});
 				} else {
-					if ((error as NodeOperationError).context) {
-						(error as NodeOperationError).context.itemIndex = i;
-						throw error;
+					// NodeOperationError's constructor returns an existing NodeOperationError
+					// unchanged (ignoring options), so set its item index first. Anything
+					// else (transport Errors, expression errors) is wrapped with it.
+					if (error instanceof NodeOperationError) {
+						error.context.itemIndex = i;
 					}
 					throw new NodeOperationError(this.getNode(), error as Error, { itemIndex: i });
 				}

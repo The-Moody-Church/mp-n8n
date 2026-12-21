@@ -1,7 +1,3 @@
-/* eslint-disable @n8n/community-nodes/no-restricted-imports --
- * vitest is a dev-only dependency; the community-nodes import allowlist is
- * meant for shipped node code, and this test file is never published.
- */
 import { describe, expect, it } from 'vitest';
 
 import { encodeMultipart } from '../nodes/MinistryPlatform/shared/multipart';
