@@ -31,7 +31,10 @@ This node connects to the Ministry Platform REST API and provides a GUI-driven i
 4. Go to **Administration > API Client Pages** and grant access only to the tables your workflows need
 5. Your platform URL is typically: `https://churchname.ministryplatform.com`
 
-> **Sending SMS?** Also give the API client's user **read access to the "Outbound SMS Numbers" page**. That page is the `dp_SMS_Numbers` table, but MP's GUI never calls it "SMS Numbers", so it's easy to miss. Without it, the SMS Number dropdown says the API client can't read Outbound SMS Numbers. You can still type the number's ID in **By ID** mode.
+> **Sending SMS?** The API client's user (the MP user the API client runs as, not the Author User ID you put in the node) needs two things:
+>
+> 1. **A Mass Text Quota above 0** on one of its Security Roles. This is the most recipients it can text in one send; a user's limit is the highest quota among their roles. MP sets it to 0 for every role on install, and with 0 every SMS fails with `The total number of texts (N messages) exceeds the quota for the current user (0 messages)`. Changing the Author User ID doesn't help: MP checks the API client's user. Email has its own Mass Email Quota.
+> 2. **Read access to the "Outbound SMS Numbers" page.** That page is the `dp_SMS_Numbers` table, but MP's GUI never calls it "SMS Numbers", so it's easy to miss. Without it, the SMS Number dropdown says the API client can't read Outbound SMS Numbers. You can still type the number's ID in **By ID** mode.
 
 > **Tip: Least-privilege access.** If your workflow only reads from Contacts, only grant Select permission on Contacts. If a workflow writes to Contact_Log, grant Insert on Contact_Log. Don't grant Delete unless a workflow specifically needs it. This way, a 403 error in n8n means "this workflow is trying to do something it shouldn't" rather than silently modifying unexpected data.
 >

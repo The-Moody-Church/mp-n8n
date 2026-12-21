@@ -13,7 +13,7 @@
 - **Send To Contact Parents** option on Communication → Send (`SendToContactParents`, maps to `dp_Communications.Send_To_Parents`).
 - `tests/communication.test.ts`: payload rules, plus end-to-end tests that pass saved node parameters through n8n's parameter normalization, including the live Mandated Reporter Email node's shape and a pre-0.4.0 SMS node.
 - Postman: separate **Send Email** and **Send SMS** requests.
-- The SMS Number dropdown explains a refused read: the API client's user needs read access to MP's **Outbound SMS Numbers** page (`dp_SMS_Numbers`), or the number can be entered By ID. README Prerequisites documents the grant.
+- The SMS Number dropdown explains a refused read: the API client's user needs read access to MP's **Outbound SMS Numbers** page (`dp_SMS_Numbers`), or the number can be entered By ID. README Prerequisites documents the grant, and the Mass Text Quota the API client's user needs (MP checks it against that user, not the Author User ID).
 
 ### Changed
 
