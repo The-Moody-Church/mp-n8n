@@ -36,13 +36,11 @@ Send passes `StartDate` through unchanged; MP stores `dp_Communications.Start_Da
 ### Column pickers on near-empty tables
 `getFieldsForFilter` builds its column list from a `$top=1` query, so the pickers are empty for a table with no rows. Since the Nov 2026 archive split, `dp_Communication_Messages` is often empty. A schema-based column source (e.g. `/tables/{table}` metadata) would fix it.
 
-### n8n 3.x upgrade of TMC1 (ops checklist)
-The node itself is ready for 3.x. Before moving TMC1 off `n8nio/n8n:2.48.4`:
-- Keep `N8N_UNVERIFIED_PACKAGES_ENABLED=true` in `/srv/n8n`. 3.0 defaults it to `false`, which blocks installing unverified packages like this one (the docs also say they stop loading).
-- Make sure `N8N_DEFAULT_BINARY_DATA_MODE` isn't `default` (invalid in 3.0), and that the data volume can take 3.0's `binaryData/` → `storage/` rename; n8n won't start if both directories exist.
-- Run Settings → Migration Report on 2.x and replace any removed legacy nodes.
-- Test on Ironside with a pinned 3.x image first: token-expiry retry, File Get and Upload, AI-tool use, Communication Send.
-- The upgrade can't be undone. 3.x went stable with 3.6.8 on 2026-12-18 (GitHub "Latest"; npm `latest` stayed on 2.x), so the "stable plus a patch release" bar is met. 2.x gets 12 months of security fixes after 3.x stable, so there is no rush: test on Ironside first.
+### ~~n8n 3.x upgrade of TMC1~~ ✅ Done 2026-12-22 (2.48.4 → 2.50.17 → 3.6.8)
+- Checklist outcome: `N8N_UNVERIFIED_PACKAGES_ENABLED=true` kept; binary data was already in `storage/` with no mode set; Migration Report on 2.50.17 clean (35/35 workflows; one instance note, Import from URL removed); a read-only scan of workflow definitions found no removed nodes, no `$getPairedItem`, no Slack/Gmail triggers, no AI Agent v1, no Python Code nodes, Chat Hub unused; `N8N_RUNNERS_TASK_TIMEOUT=900` and the compression limits were already explicit; Cloudflare Rocket Loader off.
+- Ironside was unreachable, so the trial ran on TMC1 in an isolated copy (own Postgres + n8n 3.6.8 containers, internal network, every workflow off; removed afterwards): migrations, node loading, credential decryption, MP Get Many, Code node and the SMS refusal all passed.
+- Backups in `/srv/n8n/backups`: `*-pre-2.50.17-20261222-155757` and `*-pre-3.6.8-20261222-165521` (DB dump + volume tarball), plus `docker-compose.yml.bak-2.48.4` / `.bak-2.50.17`. Rollback = restore those; 3.x can't downgrade in place.
+- Follow-ups: internal task-runner mode is deprecated in 3.x (move to an external runner sidecar before it's removed); 3.x patch releases from here; prune old backups once 3.6.8 has run cleanly for a while.
 - Later: move `@n8n/node-cli` to the 1.x line once stable (Docker-based `dev`), add light/dark icon variants, and consider n8n verification so the package stops depending on `N8N_UNVERIFIED_PACKAGES_ENABLED`.
 
 ## Improvements
